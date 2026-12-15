@@ -32,7 +32,7 @@ import pystray
 # Configuration, Universal Paths & Constants
 # ==============================================================================
 APP_NAME = "Windows 10 Pro Optimizer"
-APP_VERSION = "2.0.0"  # <- bump this on every release (see publish_update.py)
+APP_VERSION = "2.0.1"  # <- bump this on every release (see publish_update.py)
 
 # Auto-update source. Leave empty and set it from Settings, or hard-code your version.json link here
 # so every copy of the program knows where to look.
