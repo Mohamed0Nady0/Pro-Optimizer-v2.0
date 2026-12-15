@@ -3,5 +3,7 @@
   "notes": "Initial release",
   "notes_ar": "الإصدار الأول",
   "py_url": "win10_pro_optimizer.py",
-  "py_sha256": "6f25c742b3c236873c617657ae1b6f388529b7a15f0b5026967c85f031e617e7"
+  "py_sha256": "6f25c742b3c236873c617657ae1b6f388529b7a15f0b5026967c85f031e617e7",
+  "exe_url": "Win10ProOptimizer.exe",
+  "exe_sha256": "eda83c4ce32da651f939fb7f44d648b952abaaaf9fd9814528e3f022612b786e"
 }
