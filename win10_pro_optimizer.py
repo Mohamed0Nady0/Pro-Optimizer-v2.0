@@ -36,7 +36,7 @@ APP_VERSION = "2.0.0"  # <- bump this on every release (see publish_update.py)
 
 # Auto-update source. Leave empty and set it from Settings, or hard-code your version.json link here
 # so every copy of the program knows where to look.
-DEFAULT_UPDATE_MANIFEST_URL = ""
+DEFAULT_UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/Mohamed0Nady0/Pro-Optimizer-v2.0/main/version.json"
 UPDATE_CHECK_INTERVAL_HOURS = 3
 MAX_UPDATE_BYTES = 300 * 1024 * 1024
 
