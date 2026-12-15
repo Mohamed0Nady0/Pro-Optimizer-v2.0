@@ -1,9 +1,7 @@
 {
-  "version": "2.0.1",
-  "notes": "Release v2.0.0",
-  "notes_ar": "الإصدار الأول",
+  "version": "2.0.2",
+  "notes": "",
+  "notes_ar": "",
   "py_url": "win10_pro_optimizer.py",
-  "py_sha256": "02d028d0e964a5031ba3575f993bf2153a19db00e5138ee1f4d1a07749f6d9d5",
-  "exe_url": "Win10ProOptimizer.exe",
-  "exe_sha256": "7e260e4bbd53c9accb9e57451948154cf09f15684e9522efde41f4f8f2ca8853"
+  "py_sha256": "d9dfb422c1f873a7e27e8c07cdaae63066be9ff6a6f022378f96e285e636c127"
 }
