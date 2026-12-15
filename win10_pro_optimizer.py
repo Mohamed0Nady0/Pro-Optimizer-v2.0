@@ -32,7 +32,7 @@ import pystray
 # Configuration, Universal Paths & Constants
 # ==============================================================================
 APP_NAME = "Windows 10 Pro Optimizer"
-APP_VERSION = "2.0.2"  # <- bump this on every release (see publish_update.py)
+APP_VERSION = "2.0.3"  # <- bump this on every release (see publish_update.py)
 
 # Auto-update source. Leave empty and set it from Settings, or hard-code your version.json link here
 # so every copy of the program knows where to look.
@@ -214,12 +214,14 @@ def empty_all_working_sets() -> int:
 
 
 def fetch_hardware_specs() -> dict:
-    """Query static hardware details (Motherboard, BIOS, CPU, RAM Speed, GPU, Disk SMART) via PowerShell/CIM."""
+    """Query static hardware details (Motherboard, BIOS, CPU, RAM Sticks & Speed, GPU, Disk SMART) via PowerShell/CIM."""
     specs = {
         "cpu_name": "Detecting...",
         "board": "Unknown",
         "bios": "Unknown",
         "ram_speed": "",
+        "ram_details": "",
+        "ram_count": 0,
         "gpu_name": "Integrated / Standard Display",
         "disks_smart": [],
     }
@@ -228,7 +230,7 @@ def fetch_hardware_specs() -> dict:
     $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1 Name, MaxClockSpeed
     $bb = Get-CimInstance Win32_BaseBoard | Select-Object -First 1 Manufacturer, Product
     $bios = Get-CimInstance Win32_BIOS | Select-Object -First 1 SMBIOSBIOSVersion, ReleaseDate
-    $ram = Get-CimInstance Win32_PhysicalMemory | Select-Object -First 1 Speed, MemoryType
+    $rams = @(Get-CimInstance Win32_PhysicalMemory | Select-Object Capacity, Speed, ConfiguredClockSpeed)
     $gpu = Get-CimInstance Win32_VideoController | Select-Object -First 1 Name, AdapterRAM
     $disks = Get-PhysicalDisk | Select-Object FriendlyName, MediaType, HealthStatus, Size
     $obj = [PSCustomObject]@{
@@ -237,7 +239,13 @@ def fetch_hardware_specs() -> dict:
         board = if ($bb) { "$($bb.Manufacturer) $($bb.Product)".Trim() } else { "Unknown" }
         bios_ver = if ($bios.SMBIOSBIOSVersion) { $bios.SMBIOSBIOSVersion.Trim() } else { "Unknown" }
         bios_date = if ($bios.ReleaseDate) { $bios.ReleaseDate.ToString("yyyy-MM-dd") } else { "" }
-        ram_speed = if ($ram.Speed) { "$($ram.Speed) MHz" } else { "" }
+        rams = @($rams | ForEach-Object {
+            $spd = if ($_.ConfiguredClockSpeed) { $_.ConfiguredClockSpeed } else { $_.Speed }
+            [PSCustomObject]@{
+                cap = $_.Capacity
+                speed = $spd
+            }
+        })
         gpu_name = if ($gpu.Name) { $gpu.Name.Trim() } else { "Standard GPU" }
         disks = @($disks | ForEach-Object {
             [PSCustomObject]@{
@@ -259,7 +267,26 @@ def fetch_hardware_specs() -> dict:
             b_ver = data.get("bios_ver") or "Unknown"
             b_date = data.get("bios_date") or ""
             specs["bios"] = f"{b_ver} ({b_date})" if b_date else b_ver
-            specs["ram_speed"] = data.get("ram_speed") or ""
+
+            raw_rams = data.get("rams") or []
+            if isinstance(raw_rams, dict):
+                raw_rams = [raw_rams]
+            specs["ram_count"] = len(raw_rams)
+            if raw_rams:
+                stick_strs = []
+                speeds = []
+                for r in raw_rams:
+                    cap_gb = round((r.get("cap") or 0) / (1024**3))
+                    spd = r.get("speed") or 0
+                    if spd:
+                        speeds.append(spd)
+                        stick_strs.append(f"{cap_gb}GB@{spd}MHz")
+                    else:
+                        stick_strs.append(f"{cap_gb}GB")
+                unique_speeds = sorted(list(set(speeds)))
+                specs["ram_speed"] = "/".join(f"{s} MHz" for s in unique_speeds) if unique_speeds else ""
+                specs["ram_details"] = " + ".join(stick_strs)
+
             specs["gpu_name"] = data.get("gpu_name") or "Standard GPU"
             raw_disks = data.get("disks") or []
             if isinstance(raw_disks, dict):
@@ -972,6 +999,8 @@ class Win10OptimizerApp(ctk.CTk):
             "board": "Loading...",
             "bios": "Loading...",
             "ram_speed": "",
+            "ram_details": "",
+            "ram_count": 0,
             "gpu_name": "Loading...",
             "disks_smart": [],
         }
@@ -2241,7 +2270,16 @@ class Win10OptimizerApp(ctk.CTk):
                 win_ver = sys.getwindowsversion()
                 win_label = "Windows 11" if win_ver.build >= 22000 else f"Windows {win_ver.major}"
 
+                ram_count = self.hw_specs.get("ram_count", 0)
+                ram_details = self.hw_specs.get("ram_details", "")
                 ram_speed_tag = f" @ {self.hw_specs['ram_speed']}" if self.hw_specs.get("ram_speed") else ""
+
+                if ram_count > 0 and ram_details:
+                    ram_sticks_en = f" | {ram_count} Sticks ({ram_details})"
+                    ram_sticks_ar = f" | عدد {ram_count} رامة ({ram_details})"
+                else:
+                    ram_sticks_en = ram_speed_tag
+                    ram_sticks_ar = ram_speed_tag
 
                 # Detailed Hardware Overview Text (Motherboard, BIOS, CPU, RAM, GPU, SMART)
                 info_en = (
@@ -2249,7 +2287,7 @@ class Win10OptimizerApp(ctk.CTk):
                     f"🔌 Motherboard: {self.hw_specs['board']}\n"
                     f"🧬 BIOS: {self.hw_specs['bios']}\n"
                     f"⚙️ CPU: {self.hw_specs['cpu_name']} ({psutil.cpu_count(logical=False)}C / {psutil.cpu_count(logical=True)}T)\n"
-                    f"🧠 RAM: {format_bytes(ram.used)} / {format_bytes(ram.total)}{ram_speed_tag} (Free: {format_bytes(ram.available)})\n"
+                    f"🧠 RAM: {format_bytes(ram.used)} / {format_bytes(ram.total)}{ram_sticks_en} (Free: {format_bytes(ram.available)})\n"
                     f"🎮 GPU: {self.hw_specs['gpu_name']}\n"
                     f"🩺 Disk Health (SMART): {smart_str}"
                 )
@@ -2258,7 +2296,7 @@ class Win10OptimizerApp(ctk.CTk):
                     f"🔌 اللوحة الأم (Motherboard): {self.hw_specs['board']}\n"
                     f"🧬 البيوس (BIOS): {self.hw_specs['bios']}\n"
                     f"⚙️ المعالج: {self.hw_specs['cpu_name']} ({psutil.cpu_count(logical=False)} أنوية / {psutil.cpu_count(logical=True)} خيوط)\n"
-                    f"🧠 الرامات: {format_bytes(ram.used)} / {format_bytes(ram.total)}{ram_speed_tag} (متاح: {format_bytes(ram.available)})\n"
+                    f"🧠 الرامات: {format_bytes(ram.used)} / {format_bytes(ram.total)}{ram_sticks_ar} (متاح: {format_bytes(ram.available)})\n"
                     f"🎮 كرت الشاشة: {self.hw_specs['gpu_name']}\n"
                     f"🩺 صحة الأقراص (SMART): {smart_str}"
                 )
@@ -2275,7 +2313,7 @@ class Win10OptimizerApp(ctk.CTk):
                     )
                 elif sel == "ram":
                     g_title = self.txt("Memory (RAM)", "الذاكرة (RAM)")
-                    g_model = f"{format_bytes(ram.total)}{ram_speed_tag}"
+                    g_model = f"{format_bytes(ram.total)}{ram_sticks_en}"
                     g_stats = (
                         f"In use: {format_bytes(ram.used)} ({ram.percent:.0f}%)   |   "
                         f"Available: {format_bytes(ram.available)}   |   Cached: {format_bytes(getattr(ram, 'cached', 0))}"

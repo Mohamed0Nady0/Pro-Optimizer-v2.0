@@ -1,9 +1,9 @@
 {
-  "version": "2.0.2",
+  "version": "2.0.3",
   "notes": "New update released",
   "notes_ar": "تم إصدار تحديث جديد",
   "py_url": "win10_pro_optimizer.py",
-  "py_sha256": "d9dfb422c1f873a7e27e8c07cdaae63066be9ff6a6f022378f96e285e636c127",
+  "py_sha256": "ac64d76482307349b37b92aecaeee42bfcc4155b87f7f37cff92ffbccb78c7fc",
   "exe_url": "Win10ProOptimizer.exe",
-  "exe_sha256": "a89f0998fdb7b63152cc558d054688c37a90c6db0e563dd949b6b20725ec924f"
+  "exe_sha256": "2509f921a7d989cd3b4b4a76310dc2a2e9a5cd88dea91af2aa6059aeb0c3c069"
 }
